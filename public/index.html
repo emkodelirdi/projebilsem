@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ishihara Sanat Testi</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --text-color: #f8fafc;
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --correct: #10b981;
+            --incorrect: #ef4444;
+            --card-bg: #1e293b;
+            --border: #334155;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 2rem 1rem;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(to right, #60a5fa, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .stats-display {
+            display: flex;
+            gap: 2rem;
+            justify-content: center;
+            font-size: 1.2rem;
+            color: #94a3b8;
+            font-weight: 600;
+        }
+
+        .timer-display {
+            color: #fbbf24;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .controls-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            align-items: center;
+            margin-top: 1rem;
+            background-color: rgba(255,255,255,0.03);
+            padding: 1rem;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+
+        .control-group {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+        }
+
+        .control-label {
+            font-size: 0.9rem;
+            color: #94a3b8;
+            font-weight: 600;
+        }
+
+        button.control-btn {
+            background-color: var(--card-bg);
+            color: #94a3b8;
+            border: 2px solid var(--border);
+            padding: 0.4rem 1rem;
+            font-size: 0.9rem;
+            border-radius: 9999px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 600;
+        }
+
+        button.control-btn:hover {
+            border-color: #475569;
+            color: var(--text-color);
+        }
+
+        button.control-btn.active {
+            background-color: var(--primary);
+            border-color: var(--primary);
+            color: white;
+        }
+
+        .game-container {
+            max-width: 900px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2rem;
+            margin-top: 1rem;
+        }
+
+        .visual-area {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+            width: 100%;
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            width: 400px;
+            height: 400px;
+            background-color: var(--card-bg);
+            border-radius: 50%;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 8px solid #cbd5e1;
+        }
+
+        canvas {
+            display: block;
+        }
+
+        .revealed-image {
+            width: 400px;
+            height: 400px;
+            border-radius: 12px;
+            object-fit: cover;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            display: none;
+            opacity: 0;
+            transition: opacity 0.8s ease-in-out;
+        }
+
+        .loading-spinner {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            border: 5px solid rgba(255, 255, 255, 0.1);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            display: none;
+            z-index: 3;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            width: 100%;
+            max-width: 600px;
+        }
+
+        button.option-btn {
+            background-color: var(--card-bg);
+            color: var(--text-color);
+            border: 2px solid var(--border);
+            padding: 1rem;
+            font-size: 1.1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+
+        button.option-btn:hover:not(:disabled) {
+            background-color: var(--border);
+            border-color: #475569;
+            transform: translateY(-2px);
+        }
+
+        button.option-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.8;
+        }
+
+        button.option-btn.correct {
+            background-color: var(--correct);
+            border-color: var(--correct);
+            color: white;
+        }
+
+        button.option-btn.incorrect {
+            background-color: var(--incorrect);
+            border-color: var(--incorrect);
+            color: white;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            width: 100%;
+            height: 50px;
+        }
+
+        button.next-btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.75rem 2.5rem;
+            font-size: 1.2rem;
+            border-radius: 9999px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            display: none;
+            font-weight: bold;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        button.next-btn:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .end-screen {
+            text-align: center;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.5rem;
+            background-color: var(--card-bg);
+            padding: 3rem;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+        }
+
+        .end-screen h2 {
+            font-size: 2rem;
+            color: var(--primary);
+        }
+
+        .end-screen p {
+            font-size: 1.2rem;
+            color: #94a3b8;
+            margin: 0.25rem 0;
+        }
+        
+        .total-time-highlight {
+            font-size: 1.5rem !important;
+            color: var(--correct) !important;
+            font-weight: bold;
+            margin-top: 1rem !important;
+        }
+
+        @media (max-width: 850px) {
+            .canvas-wrapper, .revealed-image {
+                width: 300px;
+                height: 300px;
+            }
+        }
+        @media (max-width: 500px) {
+            .controls-panel {
+                gap: 1rem;
+            }
+            .control-group {
+                flex-direction: column;
+                gap: 0.25rem;
+            }
+            .options-grid {
+                grid-template-columns: 1fr;
+            }
+            .canvas-wrapper, .revealed-image {
+                width: 280px;
+                height: 280px;
+            }
+            header h1 {
+                font-size: 2rem;
+            }
+            .stats-display {
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Ishihara Sanat Testi</h1>
+        <div class="stats-display">
+            <div>Puan: <span id="score">0</span> / <span id="total">0</span></div>
+            <div class="timer-display" id="timer-display">Süre: 0.0s | Nokta: 0</div>
+        </div>
+        
+        <div class="controls-panel">
+            <div class="control-group">
+                <span class="control-label">Zorluk:</span>
+                <button class="control-btn diff-btn" data-diff="easy">Büyük Noktalar</button>
+                <button class="control-btn diff-btn active" data-diff="medium">Orta Noktalar</button>
+                <button class="control-btn diff-btn" data-diff="hard">Küçük Noktalar</button>
+            </div>
+            <div class="control-group">
+                <span class="control-label">Renk Modu:</span>
+                <button class="control-btn mode-btn active" id="mode-color">Renkli</button>
+                <button class="control-btn mode-btn" id="mode-mono">Monokrom (S&B)</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="game-container">
+        <div class="end-screen" id="end-screen">
+            <h2>Test Tamamlandı!</h2>
+            <p>Toplam <span id="final-total">0</span> soruda <span id="final-score">0</span> doğru yaptın.</p>
+            <p class="total-time-highlight">Toplam Süre: <span id="final-time">0.0</span> saniye</p>
+            <button class="next-btn" style="display: block; margin-top: 1rem;" onclick="initGame()">Tekrar Oyna</button>
+        </div>
+
+        <div id="quiz-content" style="display: flex; flex-direction: column; align-items: center; width: 100%; gap: 2rem;">
+            <div class="visual-area">
+                <div class="canvas-wrapper">
+                    <div class="loading-spinner" id="spinner"></div>
+                    <canvas id="ishihara-canvas" width="400" height="400"></canvas>
+                </div>
+                <img id="revealed-img" class="revealed-image" alt="Ortaya Çıkan Eser">
+            </div>
+
+            <div class="options-grid" id="options-container"></div>
+
+            <div class="controls">
+                <button class="next-btn" id="next-btn">Sonraki Eser</button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const artworks = [
+            { title: "Mona Lisa", url: "./mona_lisa.jpg" },
+            { title: "Yıldızlı Gece", url: "./starry_night.jpg" },
+            { title: "Çığlık", url: "./the_scream.jpg" },
+            { title: "İnci Küpeli Kız", url: "./pearl_earring.jpg" },
+            { title: "Venüs'ün Doğuşu", url: "./venus.jpg" }
+        ];
+
+        const decoyTitles = [
+            "Amerikan Gotiği", "Belleğin Azmi", "Öpücük", 
+            "Guernica", "Gece Devriyesi", "Nedimeler", "La Grande Jatte Adası'nda Bir Pazar Günü",
+            "Kanagawa Oki Nami Ura", "Nilüferler", "Gece Kahvesi"
+        ];
+
+        const DIFFICULTY_PRESETS = {
+            easy:   { minR: 7,   maxR: 18, maxCircles: 750,  maxAttempts: 40000  },
+            medium: { minR: 3,   maxR: 11, maxCircles: 1700, maxAttempts: 80000  },
+            hard:   { minR: 1.5, maxR: 6,  maxCircles: 3200, maxAttempts: 160000 }
+        };
+        
+        let currentDifficulty = 'medium';
+        let isMonochrome = false; 
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let quizQuestions = [];
+        let animationFrameId;
+        let startTime;
+        let finalTimeStr = "0.0";
+        let isGuessed = false;
+        let totalQuizTime = 0;
+
+        const canvas = document.getElementById('ishihara-canvas');
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        const spinner = document.getElementById('spinner');
+        const optionsContainer = document.getElementById('options-container');
+        const nextBtn = document.getElementById('next-btn');
+        const scoreSpan = document.getElementById('score');
+        const totalSpan = document.getElementById('total');
+        const timerDisplay = document.getElementById('timer-display');
+        const revealedImg = document.getElementById('revealed-img');
+        const quizContent = document.getElementById('quiz-content');
+        const endScreen = document.getElementById('end-screen');
+        
+        const diffButtons = document.querySelectorAll('.diff-btn');
+        const modeColorBtn = document.getElementById('mode-color');
+        const modeMonoBtn = document.getElementById('mode-mono');
+
+        diffButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (btn.classList.contains('active')) return;
+                diffButtons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentDifficulty = btn.dataset.diff;
+                reloadCurrentQuestion();
+            });
+        });
+
+        modeColorBtn.addEventListener('click', () => {
+            if (!isMonochrome) return;
+            isMonochrome = false;
+            modeColorBtn.classList.add('active');
+            modeMonoBtn.classList.remove('active');
+            reloadCurrentQuestion();
+        });
+
+        modeMonoBtn.addEventListener('click', () => {
+            if (isMonochrome) return;
+            isMonochrome = true;
+            modeMonoBtn.classList.add('active');
+            modeColorBtn.classList.remove('active');
+            reloadCurrentQuestion();
+        });
+
+        const offCanvas = document.createElement('canvas');
+        offCanvas.width = canvas.width;
+        offCanvas.height = canvas.height;
+        const offCtx = offCanvas.getContext('2d', { willReadFrequently: true });
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function initGame() {
+            score = 0;
+            currentQuestionIndex = 0;
+            totalQuizTime = 0;
+            scoreSpan.innerText = score;
+            totalSpan.innerText = artworks.length;
+            
+            quizContent.style.display = 'flex';
+            endScreen.style.display = 'none';
+
+            quizQuestions = artworks.map(art => {
+                let options = [art.title];
+                let availableDecoys = shuffleArray([...artworks.map(a => a.title), ...decoyTitles])
+                                        .filter(t => t !== art.title);
+                
+                options.push(availableDecoys[0], availableDecoys[1], availableDecoys[2]);
+                return {
+                    ...art,
+                    options: shuffleArray(options)
+                };
+            });
+
+            shuffleArray(quizQuestions);
+            loadQuestion();
+        }
+
+        function reloadCurrentQuestion() {
+            if (quizQuestions.length > 0 && quizContent.style.display !== 'none') {
+                loadQuestion();
+            }
+        }
+
+        function loadQuestion() {
+            if (currentQuestionIndex >= quizQuestions.length) {
+                showEndScreen();
+                return;
+            }
+
+            if (animationFrameId) cancelAnimationFrame(animationFrameId);
+            
+            isGuessed = false;
+            const q = quizQuestions[currentQuestionIndex];
+            
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            revealedImg.style.display = 'none';
+            revealedImg.style.opacity = '0';
+            revealedImg.src = '';
+            nextBtn.style.display = 'none';
+            optionsContainer.innerHTML = '';
+            spinner.style.display = 'block';
+            timerDisplay.innerText = "Süre: 0.0s | Nokta: 0";
+            timerDisplay.style.color = "#fbbf24";
+
+            q.options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerText = opt;
+                btn.disabled = true; 
+                btn.onclick = () => handleGuess(opt, btn, q.title);
+                optionsContainer.appendChild(btn);
+            });
+
+            const img = new Image();
+            img.decoding = 'async';
+
+            const IMAGE_LOAD_TIMEOUT_MS = 15000;
+            let settled = false;
+
+            const loadTimeoutId = setTimeout(() => {
+                if (settled) return;
+                settled = true;
+                img.onload = null;
+                img.onerror = null;
+                img.src = '';
+                alert(`"${q.url}" yüklenmesi çok uzun sürdü. Görsel boyutu çok büyük olabilir. Bir sonraki soruya geçiliyor.`);
+                currentQuestionIndex++;
+                loadQuestion();
+            }, IMAGE_LOAD_TIMEOUT_MS);
+
+            img.onload = () => {
+                if (settled) return;
+                settled = true;
+                clearTimeout(loadTimeoutId);
+                spinner.style.display = 'none';
+                Array.from(optionsContainer.children).forEach(btn => btn.disabled = false);
+                startBloomPopIshihara(img);
+            };
+
+            img.onerror = () => {
+                if (settled) return;
+                settled = true;
+                clearTimeout(loadTimeoutId);
+                alert(`"${q.url}" bulunamadı. public/ klasöründe olduğundan emin olun.`);
+                currentQuestionIndex++;
+                loadQuestion();
+            };
+
+            img.src = q.url;
+        }
+
+        function easeOutBack(x) {
+            const c1 = 1.70158;
+            const c3 = c1 + 1;
+            return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+        }
+
+        function startBloomPopIshihara(img) {
+            const w = canvas.width;
+            const h = canvas.height;
+
+            offCtx.clearRect(0, 0, w, h);
+            const scale = Math.max(w / img.width, h / img.height);
+            const drawW = img.width * scale;
+            const drawH = img.height * scale;
+            const dx = (w - drawW) / 2;
+            const dy = (h - drawH) / 2;
+            offCtx.drawImage(img, dx, dy, drawW, drawH);
+            const imgData = offCtx.getImageData(0, 0, w, h).data;
+
+            ctx.clearRect(0, 0, w, h);
+
+            const preset = DIFFICULTY_PRESETS[currentDifficulty];
+            const { minR, maxR, maxCircles, maxAttempts } = preset;
+            const padding = 1;
+            const cx = w / 2, cy = h / 2;
+            const maxDist = w / 2 - 5;
+
+            const circles = [];
+            let attempts = 0;
+            
+            while (attempts < maxAttempts && circles.length < maxCircles) {
+                attempts++;
+                const r = Math.random() * (maxR - minR) + minR;
+                const x = Math.random() * (w - 2 * r) + r;
+                const y = Math.random() * (h - 2 * r) + r;
+                const distFromCenter = Math.sqrt((x - cx) ** 2 + (y - cy) ** 2);
+                
+                if (distFromCenter + r > maxDist) continue;
+
+                let overlapping = false;
+                for (let i = 0; i < circles.length; i++) {
+                    const c = circles[i];
+                    const dd = (c.x - x) ** 2 + (c.y - y) ** 2;
+                    const req = c.r + r + padding;
+                    if (dd < req * req) { overlapping = true; break; }
+                }
+                
+                if (overlapping) continue;
+
+                const px = Math.floor(x), py = Math.floor(y);
+                const i = (py * w + px) * 4;
+                
+                let rVal = imgData[i], gVal = imgData[i + 1], bVal = imgData[i + 2];
+                const noise = 1 + (Math.random() * 0.4 - 0.2); 
+
+                let color;
+                if (isMonochrome) {
+                    const grayscale = 0.299 * rVal + 0.587 * gVal + 0.114 * bVal;
+                    let monoVal = Math.min(255, Math.max(0, grayscale * noise));
+                    color = `rgb(${Math.floor(monoVal)}, ${Math.floor(monoVal)}, ${Math.floor(monoVal)})`;
+                } else {
+                    rVal = Math.min(255, Math.max(0, rVal * noise));
+                    gVal = Math.min(255, Math.max(0, gVal * noise));
+                    bVal = Math.min(255, Math.max(0, bVal * noise));
+                    color = `rgb(${Math.floor(rVal)}, ${Math.floor(gVal)}, ${Math.floor(bVal)})`;
+                }
+
+                circles.push({ x, y, r, color, dist: distFromCenter });
+            }
+
+            const waveSpread = 2600; 
+            const popDuration = 320;  
+            circles.forEach(c => {
+                c.delay = (c.dist / maxDist) * waveSpread + Math.random() * 120;
+            });
+            const totalDuration = waveSpread + popDuration + 120;
+
+            startTime = performance.now();
+
+            function tick() {
+                if (isGuessed) return;
+
+                const now = performance.now();
+                const elapsed = now - startTime;
+
+                if (elapsed < totalDuration) {
+                    ctx.clearRect(0, 0, w, h);
+
+                    let visibleCount = 0;
+                    for (let i = 0; i < circles.length; i++) {
+                        const c = circles[i];
+                        const t = elapsed - c.delay;
+                        if (t <= 0) continue; 
+
+                        visibleCount++;
+                        const progress = Math.min(1, t / popDuration);
+                        const scale = progress >= 1 ? 1 : easeOutBack(progress);
+                        const r = Math.max(0, c.r * scale);
+
+                        ctx.beginPath();
+                        ctx.arc(c.x, c.y, r, 0, Math.PI * 2);
+                        ctx.fillStyle = c.color;
+                        ctx.fill();
+                    }
+
+                    finalTimeStr = (elapsed / 1000).toFixed(1);
+                    timerDisplay.innerText = `Süre: ${finalTimeStr}s | Nokta: ${visibleCount}`;
+                } else {
+                    finalTimeStr = (elapsed / 1000).toFixed(1);
+                    timerDisplay.innerText = `Süre: ${finalTimeStr}s | Nokta: ${circles.length}`;
+                }
+
+                animationFrameId = requestAnimationFrame(tick);
+            }
+
+            animationFrameId = requestAnimationFrame(tick);
+        }
+
+        function handleGuess(selectedOption, btnElement, correctTitle) {
+            isGuessed = true;
+            totalQuizTime += parseFloat(finalTimeStr);
+
+            const buttons = Array.from(optionsContainer.children);
+            buttons.forEach(b => b.disabled = true);
+
+            const isCorrect = (selectedOption === correctTitle);
+
+            if (isCorrect) {
+                btnElement.classList.add('correct');
+                score++;
+                scoreSpan.innerText = score;
+                timerDisplay.innerText = `${finalTimeStr} saniyede doğru bildin!`;
+                timerDisplay.style.color = "#10b981"; 
+            } else {
+                btnElement.classList.add('incorrect');
+                const correctBtn = buttons.find(b => b.innerText === correctTitle);
+                if (correctBtn) correctBtn.classList.add('correct');
+                timerDisplay.innerText = `Bilemedin! (Süre: ${finalTimeStr}s)`;
+                timerDisplay.style.color = "#ef4444"; 
+            }
+
+            const q = quizQuestions[currentQuestionIndex];
+            revealedImg.src = q.url;
+            revealedImg.style.display = 'block';
+            void revealedImg.offsetWidth; 
+            revealedImg.style.opacity = '1';
+
+            nextBtn.style.display = 'block';
+            nextBtn.innerText = (currentQuestionIndex === quizQuestions.length - 1) ? "Sonuçları Gör" : "Sonraki Eser";
+        }
+
+        nextBtn.addEventListener('click', () => {
+            currentQuestionIndex++;
+            loadQuestion();
+        });
+
+        function showEndScreen() {
+            quizContent.style.display = 'none';
+            endScreen.style.display = 'flex';
+            document.getElementById('final-score').innerText = score;
+            document.getElementById('final-total').innerText = artworks.length;
+            document.getElementById('final-time').innerText = totalQuizTime.toFixed(1);
+        }
+
+        window.onload = initGame;
+    </script>
+</body>
+</html>
